@@ -2,8 +2,15 @@ name: Daily best sellers
 
 on:
   schedule:
-    - cron: "17 13 * * *"   # every day at 13:17 UTC
+    - cron: "0 23 * * *"    # every night at 11 p.m.
+      timezone: "America/Los_Angeles"
   workflow_dispatch:        # adds a "Run workflow" button
+    inputs:
+      site:
+        description: Which site to collect
+        type: choice
+        options: [all, amazon, tiktok]
+        default: all
 
 permissions:
   contents: write
@@ -21,6 +28,7 @@ jobs:
       - name: Collect best sellers
         env:
           APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
+          ONLY_SITE: ${{ inputs.site }}
         run: python3 collect.py
 
       # Runs even if one source failed, so the data that did arrive is kept.
@@ -34,4 +42,4 @@ jobs:
             git add REPORT.md
             cat REPORT.md >> "$GITHUB_STEP_SUMMARY"
           fi
-          git diff --cached --quiet || { git commit -m "Best sellers $(date -u +%F)" && git push; }
+          git diff --cached --quiet || { git commit -m "Update best sellers" && git push; }

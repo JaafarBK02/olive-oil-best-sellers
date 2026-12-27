@@ -9,8 +9,10 @@ import sys
 import time
 import urllib.error
 import urllib.request
-from datetime import date, datetime, timezone
+from collections import Counter
+from datetime import date, datetime, timedelta
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 ROOT = Path(__file__).resolve().parent
 DATA = ROOT / "data"
@@ -62,7 +64,8 @@ def run_actor(site, payload, token, max_cost):
 
 def fetch_amazon(source, token, max_cost):
     items = run_actor("amazon", {
-        "startUrls": [source["url"]],
+        # "categories" must be set: left out, the collector adds its own default, Books.
+        "categories": [source["url"]],
         "maxItemsPerList": source["max_products"],
     }, token, max_cost)
     rows = [{
@@ -70,7 +73,8 @@ def fetch_amazon(source, token, max_cost):
         "price": item.get("price"), "currency": item.get("currency"),
         "rating": item.get("rating"), "reviews": item.get("reviewsCount"),
         "url": item.get("url"),
-    } for item in items if item.get("type") == "product" and item.get("asin") and item.get("rank")]
+    } for item in items if item.get("type") == "product" and item.get("asin") and item.get("rank")
+        and source["url"].rsplit("/", 1)[1] in (item.get("listUrl") or "")]
     if not rows:
         statuses = sorted({str(i.get("status")) for i in items if i.get("type") == "list"})
         raise RuntimeError(f"no products returned (list status: {', '.join(statuses) or 'none'})")
@@ -80,7 +84,12 @@ def fetch_amazon(source, token, max_cost):
 def fetch_tiktok(source, token, max_cost):
     items = run_actor("tiktok", {
         "country": source["country"], "keywords": [source["keyword"]],
-        "keywordSortBy": "best_sellers", "maxProductsPerSource": source["max_products"],
+        "keywordSortBy": source.get("sort", "best_sellers"),
+        "maxProductsPerSource": source["max_products"],
+        "urls": [], "productIds": [], "shopIds": [], "categories": [], "categoryUrls": [],
+        "hashtags": [], "includeReviews": False, "outputTitle": True, "outputCurrentPrice": True,
+        "outputCurrency": True, "outputRating": True, "outputReviewCount": True,
+        "outputSoldCount": True, "outputSellerName": True,
     }, token, max_cost)
     include = [word.lower() for word in source.get("title_must_include", [])]
     exclude = [word.lower() for word in source.get("title_must_exclude", [])]
@@ -92,6 +101,10 @@ def fetch_tiktok(source, token, max_cost):
                 and not any(word in title for word in exclude)):
             products[str(item["productId"])] = item
     if not products:
+        statuses = dict(Counter(str(item.get("status")) for item in items))
+        print(f"{source['name']}: statuses {statuses}")
+        for item in items[:5]:
+            print("  title:", clean(item.get("title")), "| error:", clean(item.get("error")))
         raise RuntimeError(f"no matching products among {len(items)} results")
     ranked = sorted(products.values(), key=lambda item: -(item.get("soldCount") or 0))
     return [{
@@ -218,10 +231,15 @@ def main():
     if not token:
         sys.exit("APIFY_TOKEN is missing. Add it under Settings > Secrets and variables > Actions.")
     config = json.loads((ROOT / "config.json").read_text(encoding="utf-8"))
-    today = datetime.now(timezone.utc).date().isoformat()
+    # GitHub can start late, so a run after midnight still counts as the night before.
+    now = datetime.now(ZoneInfo(config["timezone"]))
+    today = (now - timedelta(hours=6)).date().isoformat()
+    only = os.environ.get("ONLY_SITE", "")
     collected, errors = {}, {}
     for source in config["sources"]:
         name = source["name"]
+        if only in ACTORS and source["site"] != only:
+            continue
         try:
             rows = FETCH[source["site"]](source, token, config["max_cost_per_source_usd"])
             collected[name] = add_changes(rows, source, today, config["ceramic_words"])
@@ -229,7 +247,7 @@ def main():
         except Exception as error:  # one broken source must not stop the others
             errors[name] = str(error)
             print(f"::error::{name}: {error}")
-    rows = save_day(today, collected) if collected else []
+    rows = save_day(today, collected)
     write_report(today, rows, config["sources"], errors, config["report_top"])
     if errors:
         sys.exit(1)  # marks the run as failed, so GitHub notifies you

@@ -1,6 +1,6 @@
 # Olive oil best sellers
 
-Every day, GitHub collects US best sellers from Amazon and TikTok Shop, both for olive oil itself and for the bottles and dispensers it goes in.
+Every night, GitHub collects US best sellers from Amazon and TikTok Shop, both for olive oil itself and for the bottles and dispensers it goes in.
 
 - `REPORT.md`: the top 10 of each list, with what moved up, down or is new, plus any ceramic products
 - `data/YYYY-MM-DD.csv`: every product collected that day (opens in Excel or Google Sheets)
@@ -12,7 +12,7 @@ Every day, GitHub collects US best sellers from Amazon and TikTok Shop, both for
 3. In this GitHub repository, open **Settings > Secrets and variables > Actions > New repository secret**. Name it `APIFY_TOKEN` and paste the token as the value.
 4. Open **Actions > Daily best sellers > Run workflow** for the first run.
 
-After that it runs daily at 13:17 UTC. GitHub can start scheduled runs late.
+After that it runs every night at 11 p.m. Pacific time. GitHub can start scheduled runs late. To change the time zone, edit it in both `.github/workflows/daily.yml` and `config.json`.
 
 ## Reading the numbers
 
