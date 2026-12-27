@@ -1,0 +1,38 @@
+# Olive oil best sellers
+
+Every day, GitHub collects US best sellers from Amazon and TikTok Shop, both for olive oil itself and for the bottles and dispensers it goes in.
+
+- `REPORT.md`: the top 10 of each list, with what moved up, down or is new, plus any ceramic products
+- `data/YYYY-MM-DD.csv`: every product collected that day (opens in Excel or Google Sheets)
+
+## Setup
+
+1. Create a free account at https://apify.com. No card is needed.
+2. In Apify, open **Settings > API & Integrations** and copy your API token.
+3. In this GitHub repository, open **Settings > Secrets and variables > Actions > New repository secret**. Name it `APIFY_TOKEN` and paste the token as the value.
+4. Open **Actions > Daily best sellers > Run workflow** for the first run.
+
+After that it runs daily at 13:17 UTC. GitHub can start scheduled runs late.
+
+## Reading the numbers
+
+- **Amazon** gives a rank, not units sold.
+- **TikTok Shop** gives units sold in total. `sold_per_day` is the difference from the last collected day, so it appears from the second day. It can be uneven if TikTok rounds its counts.
+- TikTok's list is a keyword search sorted by best selling, not an official chart.
+- **Ceramic** is flagged from words in the product title, such as ceramic or stoneware. A ceramic product whose title does not say so is missed.
+
+## Cost
+
+The defaults collect up to 75 products a day, about $4.50 a month at the prices listed in December 2026. Apify's free plan includes $5 a month. On that plan, collection pauses if the credit runs out. Extra manual runs use the same credit.
+
+`max_cost_per_source_usd` in `config.json` caps each source on each run.
+
+## Changing what is collected
+
+Edit `config.json`: the Amazon Best Sellers page address, the TikTok search words, the country or the number of products. If you rename a source, its comparison with earlier days starts over.
+
+## If a run fails
+
+GitHub marks the run red, and the reason is in the run's log and in `REPORT.md`. Data from the sources that worked is still saved. The two collectors are made by independent developers on Apify, so one may occasionally stop working. They are set at the top of `collect.py`.
+
+Amazon and TikTok restrict automated collection in their terms. Check them before using this data commercially.

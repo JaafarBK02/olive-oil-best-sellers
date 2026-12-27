@@ -1,0 +1,37 @@
+name: Daily best sellers
+
+on:
+  schedule:
+    - cron: "17 13 * * *"   # every day at 13:17 UTC
+  workflow_dispatch:        # adds a "Run workflow" button
+
+permissions:
+  contents: write
+
+concurrency:
+  group: daily-best-sellers
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Collect best sellers
+        env:
+          APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
+        run: python3 collect.py
+
+      # Runs even if one source failed, so the data that did arrive is kept.
+      - name: Save results
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data
+          if [ -f REPORT.md ]; then
+            git add REPORT.md
+            cat REPORT.md >> "$GITHUB_STEP_SUMMARY"
+          fi
+          git diff --cached --quiet || { git commit -m "Best sellers $(date -u +%F)" && git push; }

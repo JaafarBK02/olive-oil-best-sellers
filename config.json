@@ -1,0 +1,80 @@
+{
+  "sources": [
+    {
+      "name": "Amazon - Olive Oils",
+      "site": "amazon",
+      "url": "https://www.amazon.com/gp/bestsellers/grocery/16320381",
+      "max_products": 15
+    },
+    {
+      "name": "Amazon - Oil Sprayers & Dispensers",
+      "site": "amazon",
+      "url": "https://www.amazon.com/gp/bestsellers/kitchen/289789",
+      "max_products": 15
+    },
+    {
+      "name": "Amazon - Oil Dispensing Bottles",
+      "site": "amazon",
+      "url": "https://www.amazon.com/gp/bestsellers/kitchen/1254736011",
+      "max_products": 15
+    },
+    {
+      "name": "TikTok Shop - Olive oil",
+      "site": "tiktok",
+      "keyword": "extra virgin olive oil",
+      "country": "US",
+      "max_products": 15,
+      "title_must_include": [
+        "olive oil"
+      ],
+      "title_must_exclude": [
+        "hair",
+        "skin",
+        "body oil",
+        "lotion",
+        "serum",
+        "essential oil",
+        "soap",
+        "shampoo",
+        "dispenser",
+        "sprayer",
+        "cruet",
+        "mister",
+        "spray bottle",
+        "pourer",
+        "capsule",
+        "gummies",
+        "softgel"
+      ]
+    },
+    {
+      "name": "TikTok Shop - Olive oil bottles and dispensers",
+      "site": "tiktok",
+      "keyword": "olive oil dispenser bottle",
+      "country": "US",
+      "max_products": 15,
+      "title_must_include": [
+        "oil"
+      ],
+      "title_must_exclude": [
+        "hair",
+        "skin",
+        "body oil",
+        "lotion",
+        "serum",
+        "essential oil",
+        "soap",
+        "shampoo"
+      ]
+    }
+  ],
+  "max_cost_per_source_usd": 0.1,
+  "report_top": 10,
+  "ceramic_words": [
+    "ceramic",
+    "stoneware",
+    "porcelain",
+    "terracotta",
+    "earthenware"
+  ]
+}
