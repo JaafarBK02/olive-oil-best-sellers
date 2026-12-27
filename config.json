@@ -23,7 +23,6 @@
       "name": "TikTok Shop - Olive oil",
       "site": "tiktok",
       "keyword": "extra virgin olive oil",
-      "country": "US",
       "max_products": 15,
       "title_must_include": [
         "olive oil"
@@ -52,7 +51,6 @@
       "name": "TikTok Shop - Olive oil bottles and dispensers",
       "site": "tiktok",
       "keyword": "olive oil dispenser bottle",
-      "country": "US",
       "max_products": 15,
       "title_must_include": [
         "oil"

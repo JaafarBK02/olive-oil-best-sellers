@@ -29,7 +29,7 @@ The defaults collect up to 75 products a day, about $4.50 a month at the prices 
 
 ## Changing what is collected
 
-Edit `config.json`: the Amazon Best Sellers page address, the TikTok search words, the country or the number of products. If you rename a source, its comparison with earlier days starts over.
+Edit `config.json`: the Amazon Best Sellers page address, the TikTok search words or the number of products (the TikTok collector covers the US only). If you rename a source, its comparison with earlier days starts over.
 
 ## If a run fails
 

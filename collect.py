@@ -9,7 +9,6 @@ import sys
 import time
 import urllib.error
 import urllib.request
-from collections import Counter
 from datetime import date, datetime, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -19,7 +18,7 @@ DATA = ROOT / "data"
 API = "https://api.apify.com/v2"
 ACTORS = {
     "amazon": "vncntlabs~amazon-best-sellers",
-    "tiktok": "lurkapi~tiktok-shop-scraper",
+    "tiktok": "memo23~tiktok-shop-sales-scraper",
 }
 RUN_LIMIT_SECONDS = 600
 FIELDS = ["date", "source", "site", "rank", "previous_rank", "is_new", "product_id",
@@ -83,35 +82,28 @@ def fetch_amazon(source, token, max_cost):
 
 def fetch_tiktok(source, token, max_cost):
     items = run_actor("tiktok", {
-        "country": source["country"], "keywords": [source["keyword"]],
-        "keywordSortBy": source.get("sort", "best_sellers"),
-        "maxProductsPerSource": source["max_products"],
-        "urls": [], "productIds": [], "shopIds": [], "categories": [], "categoryUrls": [],
-        "hashtags": [], "includeReviews": False, "outputTitle": True, "outputCurrentPrice": True,
-        "outputCurrency": True, "outputRating": True, "outputReviewCount": True,
-        "outputSoldCount": True, "outputSellerName": True,
+        "keywords": [source["keyword"]], "maxResultsPerKeyword": source["max_products"],
+        "sortBySales": True, "includeSalesTrend": False,  # the trend costs extra; we work it out
     }, token, max_cost)
     include = [word.lower() for word in source.get("title_must_include", [])]
     exclude = [word.lower() for word in source.get("title_must_exclude", [])]
     products = {}
     for item in items:
         title = (item.get("title") or "").lower()
-        if (item.get("status") == "Success" and item.get("productId")
+        if (item.get("productId") and title
                 and all(word in title for word in include)
                 and not any(word in title for word in exclude)):
             products[str(item["productId"])] = item
     if not products:
-        statuses = dict(Counter(str(item.get("status")) for item in items))
-        print(f"{source['name']}: statuses {statuses}")
         for item in items[:5]:
-            print("  title:", clean(item.get("title")), "| error:", clean(item.get("error")))
+            print("  not matched:", json.dumps(item)[:300])
         raise RuntimeError(f"no matching products among {len(items)} results")
     ranked = sorted(products.values(), key=lambda item: -(item.get("soldCount") or 0))
     return [{
         "rank": rank, "product_id": str(item["productId"]), "title": item.get("title"),
-        "price": item.get("currentPrice"), "currency": item.get("currency"),
+        "price": item.get("price"), "currency": item.get("currency"),
         "rating": item.get("rating"), "reviews": item.get("reviewCount"),
-        "sold_total": item.get("soldCount"), "seller": item.get("sellerName"),
+        "sold_total": item.get("soldCount"), "seller": item.get("shopName"),
         "url": item.get("productUrl"),
     } for rank, item in enumerate(ranked, 1)]
 
