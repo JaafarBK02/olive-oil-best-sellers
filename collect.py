@@ -85,7 +85,7 @@ def fetch_amazon(source, token, max_cost):
 def fetch_tiktok(source, token, max_cost):
     items = run_actor("tiktok", {
         "keywords": [source["keyword"]], "maxResultsPerKeyword": source["max_products"],
-        "sortBySales": True, "includeSalesTrend": False,  # the trend costs extra; we work it out
+        "sortBySales": source.get("sort_by_sales", True), "includeSalesTrend": False,  # the trend costs extra; we work it out
     }, token, max_cost)
     include = [word.lower() for word in source.get("title_must_include", [])]
     exclude = [word.lower() for word in source.get("title_must_exclude", [])]
