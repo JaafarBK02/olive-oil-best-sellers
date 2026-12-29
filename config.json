@@ -65,26 +65,6 @@
         "soap",
         "shampoo"
       ]
-    },
-    {
-      "name": "TikTok Shop - Ceramic olive oil bottles",
-      "site": "tiktok",
-      "keyword": "ceramic olive oil bottle",
-      "max_products": 15,
-      "title_must_include": [
-        "oil"
-      ],
-      "title_must_exclude": [
-        "hair",
-        "skin",
-        "body oil",
-        "lotion",
-        "serum",
-        "essential oil",
-        "soap",
-        "shampoo"
-      ],
-      "sort_by_sales": false
     }
   ],
   "max_cost_per_source_usd": 0.1,

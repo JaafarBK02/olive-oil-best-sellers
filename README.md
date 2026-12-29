@@ -19,12 +19,11 @@ After that it runs every night at 11 p.m. Pacific time. GitHub can start schedul
 - **Amazon** gives a rank, not units sold.
 - **TikTok Shop** gives units sold in total. `sold_per_day` is the change since the previous file, scaled to 24 hours using the real time between the two. Files from December 27 to 29, 2026 did not scale it, so ignore that column there.
 - TikTok's list is a keyword search sorted by best selling, not an official chart.
-- The ceramic list takes TikTok's 15 closest matches for "ceramic olive oil bottle", then ranks those by units sold. Some may not be ceramic; the `ceramic` column shows which titles say so.
 - **Ceramic** is flagged from words in the product title, such as ceramic or stoneware. A ceramic product whose title does not say so is missed.
 
 ## Cost
 
-The defaults collect up to 90 products a day, about $5.40 a month at the prices listed in December 2026. Apify's free plan includes $5 a month. That is not enough for the full month. On that plan, collection pauses if the credit runs out. Extra manual runs use the same credit.
+The defaults collect up to 75 products a day, about $4.50 a month at the prices listed in December 2026. Apify's free plan includes $5 a month. On that plan, collection pauses if the credit runs out. Extra manual runs use the same credit.
 
 `max_cost_per_source_usd` in `config.json` caps each source on each run.
 
