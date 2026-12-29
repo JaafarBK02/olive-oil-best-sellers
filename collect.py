@@ -198,10 +198,6 @@ def cell(text, limit=80):
 
 def write_report(today, rows, sources, errors, top):
     lines = [f"# Olive oil best sellers: {today}", ""]
-    ceramic = [row for row in rows if row["ceramic"]]
-    lines += ["## Ceramic products in today's lists", ""]
-    lines += [f"- {row['source']}, #{row['rank']}: {cell(row['title'])}" for row in ceramic] or ["None today."]
-    lines.append("")
     for source in sources:
         name = source["name"]
         lines += [f"## {name}", ""]

@@ -2,7 +2,7 @@
 
 Every night, GitHub collects US best sellers from Amazon and TikTok Shop, both for olive oil itself and for the bottles and dispensers it goes in.
 
-- `REPORT.md`: the top 10 of each list, with what moved up, down or is new, plus any ceramic products
+- `REPORT.md`: the top 10 of each list, with what moved up, down or is new
 - `data/YYYY-MM-DD.csv`: every product collected that day (opens in Excel or Google Sheets). If two scheduled runs land on one date, the second file has its time in the name.
 
 ## Setup
