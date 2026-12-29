@@ -5,11 +5,12 @@ Writes data/YYYY-MM-DD.csv and REPORT.md. Uses only the standard library.
 import csv
 import json
 import os
+import subprocess
 import sys
 import time
 import urllib.error
 import urllib.request
-from datetime import date, datetime, timedelta
+from datetime import datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -21,9 +22,10 @@ ACTORS = {
     "tiktok": "memo23~tiktok-shop-sales-scraper",
 }
 RUN_LIMIT_SECONDS = 600
+MIN_HOURS_FOR_RATE = 6  # a shorter gap says too little about a full day
 FIELDS = ["date", "source", "site", "rank", "previous_rank", "is_new", "product_id",
           "title", "ceramic", "price", "currency", "rating", "reviews", "sold_total",
-          "sold_per_day", "seller", "url"]
+          "sold_per_day", "seller", "url", "collected_at"]
 
 
 def api(method, path, token, body=None):
@@ -116,31 +118,42 @@ def read_day(path):
         return list(csv.DictReader(file))
 
 
-def previous_day(source_name, today):
-    """Rows and date of the latest earlier day that has data for this source."""
-    for path in sorted(DATA.glob("????-??-??.csv"), reverse=True):
-        if path.stem < today:
+def collected_time(path, row):
+    """When a row was collected. Files from before the column existed use their commit time."""
+    text = row.get("collected_at")
+    if not text:
+        result = subprocess.run(["git", "log", "-1", "--format=%cI", "--", str(path)],
+                                cwd=ROOT, capture_output=True, text=True)
+        text = result.stdout.strip()
+    return datetime.fromisoformat(text) if text else None
+
+
+def previous_run(source_name, key):
+    """Rows and collection time of the latest earlier file that has data for this source."""
+    for path in sorted(DATA.glob("????-??-??*.csv"), key=lambda p: p.stem, reverse=True):
+        if path.stem < key:
             rows = [row for row in read_day(path) if row["source"] == source_name]
             if rows:
-                return {row["product_id"]: row for row in rows}, path.stem
+                return {row["product_id"]: row for row in rows}, collected_time(path, rows[0])
     return {}, None
 
 
-def add_changes(rows, source, today, ceramic_words):
-    before, before_date = previous_day(source["name"], today)
+def add_changes(rows, source, key, now, ceramic_words):
+    before, before_time = previous_run(source["name"], key)
+    hours = (now - before_time).total_seconds() / 3600 if before_time else 0
     for row in rows:
-        row.update(date=today, source=source["name"], site=source["site"])
+        row.update(date=key[:10], source=source["name"], site=source["site"],
+                   collected_at=now.isoformat(timespec="seconds"))
         title = (row["title"] or "").lower()
         row["ceramic"] = "yes" if any(word in title for word in ceramic_words) else ""
         old = before.get(row["product_id"])
         row["is_new"] = "yes" if before and not old else ""
         if old:
             row["previous_rank"] = old["rank"]
-            if row.get("sold_total") is not None and old["sold_total"]:
-                days = (date.fromisoformat(today) - date.fromisoformat(before_date)).days
+            if hours >= MIN_HOURS_FOR_RATE and row.get("sold_total") is not None and old["sold_total"]:
                 sold = float(row["sold_total"]) - float(old["sold_total"])
                 if sold >= 0:
-                    row["sold_per_day"] = round(sold / days, 1)
+                    row["sold_per_day"] = round(sold / hours * 24, 1)
     return rows
 
 
@@ -152,9 +165,9 @@ def clean(value):
     return "'" + value if value[:1] in ("=", "+", "-", "@") else value
 
 
-def save_day(today, rows_by_source):
+def save_day(key, rows_by_source):
     """Replace only the sources that succeeded, so a re-run never loses data."""
-    path = DATA / f"{today}.csv"
+    path = DATA / f"{key}.csv"
     kept = [row for row in (read_day(path) if path.exists() else [])
             if row["source"] not in rows_by_source]
     fresh = [{field: clean(row.get(field)) for field in FIELDS}
@@ -223,9 +236,12 @@ def main():
     if not token:
         sys.exit("APIFY_TOKEN is missing. Add it under Settings > Secrets and variables > Actions.")
     config = json.loads((ROOT / "config.json").read_text(encoding="utf-8"))
-    # GitHub can start late, so a run after midnight still counts as the night before.
     now = datetime.now(ZoneInfo(config["timezone"]))
-    today = (now - timedelta(hours=6)).date().isoformat()
+    today = now.date().isoformat()
+    # GitHub can start hours late, so two scheduled runs can land on one date. Keep both.
+    key = today
+    if os.environ.get("GITHUB_EVENT_NAME") == "schedule" and (DATA / f"{today}.csv").exists():
+        key = f"{today}_{now:%H%M}"
     only = os.environ.get("ONLY_SITE", "")
     collected, errors = {}, {}
     for source in config["sources"]:
@@ -234,12 +250,12 @@ def main():
             continue
         try:
             rows = FETCH[source["site"]](source, token, config["max_cost_per_source_usd"])
-            collected[name] = add_changes(rows, source, today, config["ceramic_words"])
+            collected[name] = add_changes(rows, source, key, now, config["ceramic_words"])
             print(f"{name}: {len(rows)} products")
         except Exception as error:  # one broken source must not stop the others
             errors[name] = str(error)
             print(f"::error::{name}: {error}")
-    rows = save_day(today, collected)
+    rows = save_day(key, collected)
     write_report(today, rows, config["sources"], errors, config["report_top"])
     if errors:
         sys.exit(1)  # marks the run as failed, so GitHub notifies you

@@ -3,7 +3,7 @@
 Every night, GitHub collects US best sellers from Amazon and TikTok Shop, both for olive oil itself and for the bottles and dispensers it goes in.
 
 - `REPORT.md`: the top 10 of each list, with what moved up, down or is new, plus any ceramic products
-- `data/YYYY-MM-DD.csv`: every product collected that day (opens in Excel or Google Sheets)
+- `data/YYYY-MM-DD.csv`: every product collected that day (opens in Excel or Google Sheets). If two scheduled runs land on one date, the second file has its time in the name.
 
 ## Setup
 
@@ -12,12 +12,12 @@ Every night, GitHub collects US best sellers from Amazon and TikTok Shop, both f
 3. In this GitHub repository, open **Settings > Secrets and variables > Actions > New repository secret**. Name it `APIFY_TOKEN` and paste the token as the value.
 4. Open **Actions > Daily best sellers > Run workflow** for the first run.
 
-After that it runs every night at 11 p.m. Pacific time. GitHub can start scheduled runs late. To change the time zone, edit it in both `.github/workflows/daily.yml` and `config.json`.
+After that it runs every night at 11 p.m. Pacific time. GitHub can start scheduled runs many hours late; `collected_at` in each file shows the real time. To change the time zone, edit it in both `.github/workflows/daily.yml` and `config.json`.
 
 ## Reading the numbers
 
 - **Amazon** gives a rank, not units sold.
-- **TikTok Shop** gives units sold in total. `sold_per_day` is the difference from the last collected day, so it appears from the second day. It can be uneven if TikTok rounds its counts.
+- **TikTok Shop** gives units sold in total. `sold_per_day` is the change since the previous file, scaled to 24 hours using the real time between the two. Files from December 27 to 29, 2026 did not scale it, so ignore that column there.
 - TikTok's list is a keyword search sorted by best selling, not an official chart.
 - **Ceramic** is flagged from words in the product title, such as ceramic or stoneware. A ceramic product whose title does not say so is missed.
 

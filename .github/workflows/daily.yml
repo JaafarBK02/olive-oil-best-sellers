@@ -24,6 +24,8 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0   # older files take their collection time from the history
 
       - name: Collect best sellers
         env:
